@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FFFDF7">
+<title>لعبة سليم</title>
+<style>
+  :root{
+    --cream:#FFFDF7;
+    --navy:#1F2A44;
+    --green:#2F9E7E;
+    --green-soft:#E1F5EE;
+    --orange:#E8894A;
+    --orange-soft:#FAEEDA;
+    --sand:#EFE6D2;
+    --card:#FFFFFF;
+    --shadow:0 6px 18px rgba(31,42,68,.10);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--cream);
+    color:var(--navy);
+    font-family:"Segoe UI","Noto Naskh Arabic",Tahoma,system-ui,sans-serif;
+    min-height:100dvh;
+    padding:16px 14px 26px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+  }
+  h1{
+    font-size:26px;
+    margin:4px 0 16px;
+    letter-spacing:0;
+  }
+  h1 span{color:var(--green)}
+  .wrap{width:100%;max-width:520px}
+  #home{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .sec{
+    aspect-ratio:1/1;
+    border:none;
+    border-radius:28px;
+    background:var(--card);
+    box-shadow:var(--shadow);
+    color:var(--navy);
+    font-family:inherit;
+    font-size:44px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    padding:10px;
+    transition:transform .12s ease, box-shadow .12s ease;
+  }
+  .sec:active{transform:scale(.96)}
+  .sec .glyph{font-size:46px;line-height:1}
+  .sec .name{font-size:18px;font-weight:700}
+  .sec.letters{background:var(--green-soft)}
+  .sec.numbers{background:#E6F1FB}
+  .sec.colors{background:var(--orange-soft)}
+  .sec.animals{background:#EAF3DE}
+  .sec.find{background:#FBEAF0}
+  .sec.wide{grid-column:1 / -1;aspect-ratio:auto;flex-direction:row;gap:12px;padding:16px;border-radius:24px;font-size:30px}
+  .sec.wide .name{font-size:19px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+  .row button{
+    border:none;border-radius:24px;padding:18px 12px;
+    font-family:inherit;font-size:19px;font-weight:700;color:var(--navy);
+    box-shadow:var(--shadow);transition:transform .12s ease;
+  }
+  .row button:active{transform:scale(.96)}
+  #surprise{background:var(--orange-soft)}
+  #snd{background:var(--green-soft)}
+  #snd.off{background:var(--sand);color:#6b6357}
+  #screen{
+    display:none;
+    width:100%;
+    max-width:520px;
+    min-height:70dvh;
+    border-radius:32px;
+    padding:22px 16px;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+    position:relative;
+    box-shadow:var(--shadow);
+    text-align:center;
+  }
+  #back{
+    position:absolute;top:12px;inset-inline-end:12px;
+    width:46px;height:46px;border-radius:50%;border:none;
+    background:rgba(255,255,255,.85);color:var(--navy);
+    font-size:20px;box-shadow:var(--shadow);
+  }
+  #back:active{transform:scale(.94)}
+  #big{font-size:clamp(64px,22vw,120px);line-height:1.1}
+  #label{font-size:clamp(26px,8vw,34px);font-weight:800}
+  #sub{font-size:clamp(17px,5vw,21px);opacity:.85;min-height:26px}
+  #choices{display:none;grid-template-columns:1fr 1fr 1fr;gap:10px;width:100%;margin-top:8px}
+  #choices button{
+    font-size:clamp(34px,11vw,48px);
+    border-radius:22px;border:none;background:#fff;
+    padding:14px 0;box-shadow:var(--shadow);
+  }
+  #choices button:active{transform:scale(.95)}
+  .pop{animation:pop .35s ease}
+  @keyframes pop{50%{transform:scale(1.25)}}
+  .hint{margin-top:18px;font-size:13px;color:#8a8578;text-align:center}
+</style>
+</head>
+<body>
+<h1>لعبة <span>سليم</span></h1>
+<div class="wrap">
+  <div id="home">
+    <button class="sec letters" onclick="letter()" aria-label="الحروف"><span class="glyph">أ</span><span class="name">الحروف</span></button>
+    <button class="sec numbers" onclick="number()" aria-label="الأرقام"><span class="glyph">🔢</span><span class="name">الأرقام</span></button>
+    <button class="sec colors" onclick="color()" aria-label="الألوان"><span class="glyph">🎨</span><span class="name">الألوان</span></button>
+    <button class="sec animals" onclick="animal()" aria-label="الحيوانات"><span class="glyph">🐘</span><span class="name">الحيوانات</span></button>
+    <button class="sec wide find" onclick="find()" aria-label="وينها؟"><span class="glyph">🔍</span><span class="name">وينها؟</span></button>
+  </div>
+  <div class="row">
+    <button id="surprise" onclick="surprise()">🎁 مفاجأة</button>
+    <button id="snd" onclick="toggleSound()">🔊 الصوت</button>
+  </div>
+</div>
+
+<div id="screen">
+  <button id="back" onclick="goHome()" aria-label="رجوع">➡️</button>
+  <div id="big"></div>
+  <div id="label"></div>
+  <div id="sub"></div>
+  <div id="choices"></div>
+</div>
+
+<p class="hint">دوس على أي قسم، واسمع النطق. زر الصوت بيكتم الصوت أو بيرجّعه.</p>
+
+<script>
+/* بيانات اللعبة: كل حرف ومعاه كلمة وصورة */
+var L = [
+  ['أ','أسد','🦁'],
+  ['ب','بطة','🦆'],
+  ['ت','تفاح','🍎'],
+  ['ث','ثعلب','🦊'],
+  ['ج','جمل','🐪'],
+  ['ح','حصان','🐴'],
+  ['خ','خروف','🐑'],
+  ['د','دب','🐻'],
+  ['ذ','ذرة','🌽'],
+  ['ر','رز','🍚'],
+  ['ز','زرافة','🦒'],
+  ['س','سمكة','🐟'],
+  ['ش','شمس','☀️'],
+  ['ص','صاروخ','🚀'],
+  ['ض','ضفدع','🐸'],
+  ['ط','طائرة','✈️'],
+  ['ظ','ظرف','✉️'],
+  ['ع','عصفور','🐦'],
+  ['غ','غزال','🦌'],
+  ['ف','فيل','🐘'],
+  ['ق','قطة','🐱'],
+  ['ك','كلب','🐶'],
+  ['ل','ليمون','🍋'],
+  ['م','موز','🍌'],
+  ['ن','نحلة','🐝'],
+  ['ه','هدية','🎁'],
+  ['و','وردة','🌹'],
+  ['ي','يد','✋']
+];
+var N = ['واحد','اثنان','ثلاثة','أربعة','خمسة','ستة','سبعة','ثمانية','تسعة','عشرة'];
+var C = [['أحمر','#E24B4A'],['أزرق','#378ADD'],['أصفر','#EF9F27'],['أخضر','#639922'],['برتقالي','#D85A30'],['بنفسجي','#7F77DD'],['وردي','#D4537E']];
+var A = [['قطة','🐱','مواء'],['كلب','🐶','هو هو'],['بقرة','🐄','موو'],['أسد','🦁','زئير'],['بطة','🦆','بط بط'],['خروف','🐑','ماع'],['فيل','🐘','بررر'],['قرد','🐵','ويك ويك'],['حصان','🐴','صهيل'],['سمكة','🐟','بلوب']];
+
+var sound = true;
+function $(i){ return document.getElementById(i); }
+function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
+
+function speak(text){
+  if(!sound) return;
+  if(!('speechSynthesis' in window)) return;
+  try{
+    speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = 'ar-EG';
+    u.rate = 0.85;
+    u.pitch = 1.05;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+function toggleSound(){
+  sound = !sound;
+  var b = $('snd');
+  b.textContent = sound ? '🔊 الصوت' : '🔇 الصوت';
+  b.className = sound ? '' : 'off';
+  b.setAttribute('aria-pressed', sound ? 'true' : 'false');
+  if(!sound && 'speechSynthesis' in window){ speechSynthesis.cancel(); }
+}
+
+function pop(el){ el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+
+function show(bg){
+  $('home').parentNode.style.display = 'none';
+  var s = $('screen');
+  s.style.display = 'flex';
+  s.style.background = bg;
+  $('choices').style.display = 'none';
+  $('choices').innerHTML = '';
+  $('big').style.fontSize = '';
+  $('big').style.color = '';
+  $('label').style.color = 'var(--navy)';
+  $('label').style.fontSize = '';
+  $('big').textContent = '';
+  $('label').textContent = '';
+  $('sub').textContent = '';
+  window.scrollTo({top:0});
+}
+
+function goHome(){
+  if('speechSynthesis' in window){ speechSynthesis.cancel(); }
+  $('screen').style.display = 'none';
+  $('home').parentNode.style.display = '';
+}
+
+function letter(){
+  var x = pick(L);
+  show('#E1F5EE');
+  $('big').textContent = x[0];
+  $('label').textContent = x[2] + ' ' + x[1];
+  $('sub').textContent = 'حرف ' + x[0];
+  pop($('big'));
+  speak(x[0] + ' مثل ' + x[1]);
+}
+
+function number(){
+  var n = 1 + Math.floor(Math.random()*10);
+  show('#E6F1FB');
+  $('big').style.fontSize = 'clamp(30px,9vw,46px)';
+  $('big').textContent = '⭐'.repeat(n);
+  $('label').textContent = n;
+  $('sub').textContent = N[n-1];
+  pop($('label'));
+  speak(N[n-1]);
+}
+
+function color(){
+  var c = pick(C);
+  show(c[1]);
+  $('label').style.color = '#fff';
+  $('label').style.fontSize = 'clamp(32px,10vw,44px)';
+  $('label').textContent = c[0];
+  $('sub').style.color = '#fff';
+  $('sub').textContent = 'اللون ' + c[0];
+  pop($('label'));
+  speak('اللون ' + c[0]);
+}
+
+function animal(){
+  var a = pick(A);
+  show('#EAF3DE');
+  $('big').textContent = a[1];
+  $('label').textContent = a[0];
+  $('sub').textContent = 'بيقول ' + a[2];
+  pop($('big'));
+  speak(a[0] + ' يقول ' + a[2]);
+}
+
+function find(){
+  var c = pick(A);
+  show('#FBEAF0');
+  $('label').textContent = 'وين ' + c[0] + '؟';
+  var others = A.filter(function(a){ return a !== c; }).sort(function(){ return Math.random()-0.5; }).slice(0,2);
+  var opts = others.concat([c]).sort(function(){ return Math.random()-0.5; });
+  var ch = $('choices');
+  ch.innerHTML = '';
+  ch.style.display = 'grid';
+  speak('وين ' + c[0] + '؟');
+  opts.forEach(function(a){
+    var b = document.createElement('button');
+    b.textContent = a[1];
+    b.setAttribute('aria-label', a[0]);
+    b.onclick = function(){
+      if(a === c){
+        pop(b);
+        $('sub').textContent = 'أحسنت! 🎉';
+        speak('أحسنت');
+      }else{
+        $('sub').textContent = 'حاول مرة ثانية';
+        speak('حاول مرة تانية');
+      }
+    };
+    ch.appendChild(b);
+  });
+}
+
+function surprise(){
+  pick([letter, number, color, animal, find])();
+}
+</script>
+</body>
+</html>

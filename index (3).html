@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FFFDF7">
+<title>لعبة سليم</title>
+<style>
+  :root{
+    --cream:#FFFDF7; --navy:#1F2A44; --green:#2F9E7E; --green-d:#1F7A60;
+    --green-soft:#E1F5EE; --orange:#E8894A; --orange-soft:#FAEEDA;
+    --red:#D24B4B; --sand:#EFE6D2; --card:#FFFFFF; --muted:#6B7280;
+    --shadow:0 6px 18px rgba(31,42,68,.10);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--cream); color:var(--navy);
+    font-family:"Segoe UI","Noto Naskh Arabic",Tahoma,system-ui,sans-serif;
+    min-height:100dvh; padding:14px 14px 26px;
+    display:flex; flex-direction:column; align-items:center;
+  }
+  header{width:100%;max-width:560px;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+  h1{font-size:22px;margin:0;font-weight:800}
+  h1 span{color:var(--green)}
+  .hud{display:flex;gap:8px;align-items:center;font-size:15px;font-weight:700}
+  .chip{background:var(--card);border-radius:999px;padding:8px 12px;box-shadow:var(--shadow);display:flex;gap:6px;align-items:center}
+  .chip b{color:var(--orange)}
+  .wrap{width:100%;max-width:560px}
+  #home{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .tile{
+    border:none;border-radius:26px;background:var(--card);box-shadow:var(--shadow);
+    color:var(--navy);font-family:inherit;font-size:34px;padding:16px 10px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+    aspect-ratio:1/1;transition:transform .12s ease;
+  }
+  .tile:active{transform:scale(.96)}
+  .tile .glyph{font-size:38px;line-height:1}
+  .tile .name{font-size:16px;font-weight:800}
+  .tile .sub{font-size:12px;color:var(--muted);font-weight:600}
+  .tile.g{background:var(--green-soft)} .tile.b{background:#E6F1FB} .tile.o{background:var(--orange-soft)}
+  .tile.p{background:#FBEAF0} .tile.y{background:#F4F0E1}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+  .row button{border:none;border-radius:22px;padding:16px 10px;font-family:inherit;font-size:16px;font-weight:800;color:var(--navy);box-shadow:var(--shadow)}
+  #snd{background:var(--green-soft)} #snd.off{background:var(--sand);color:var(--muted)}
+  #reset{background:var(--orange-soft)}
+  /* screens */
+  .screen{display:none;width:100%;max-width:560px;min-height:72dvh;border-radius:30px;padding:18px 14px 22px;flex-direction:column;gap:12px;box-shadow:var(--shadow);position:relative}
+  .screen.on{display:flex}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .back{width:44px;height:44px;border-radius:50%;border:none;background:rgba(255,255,255,.9);color:var(--navy);font-size:19px;box-shadow:var(--shadow)}
+  .qmeta{display:flex;gap:8px;align-items:center;font-size:14px;font-weight:700;color:var(--muted)}
+  .bar{height:8px;border-radius:99px;background:rgba(31,42,68,.10);overflow:hidden;width:100%}
+  .bar > i{display:block;height:100%;background:var(--green);width:0%;transition:width .25s ease}
+  .prompt{font-size:clamp(20px,5.4vw,26px);font-weight:800;text-align:center;line-height:1.5;margin:4px 0}
+  .stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
+  .bigemoji{font-size:clamp(64px,20vw,96px);line-height:1}
+  .word{font-size:clamp(28px,8vw,38px);font-weight:900;letter-spacing:.5px}
+  .opts{display:grid;gap:10px;width:100%}
+  .opts.two{grid-template-columns:1fr 1fr}
+  .opts.three{grid-template-columns:1fr 1fr 1fr}
+  .opt{
+    border:none;border-radius:20px;background:#fff;box-shadow:var(--shadow);
+    font-family:inherit;font-size:clamp(20px,6vw,26px);font-weight:800;color:var(--navy);
+    padding:16px 10px;min-height:64px;transition:transform .1s ease;
+  }
+  .opt:active{transform:scale(.97)}
+  .opt.ok{background:var(--green-soft);border:2px solid var(--green)}
+  .opt.bad{background:#FBE3E3;border:2px solid var(--red)}
+  .opt .pic{font-size:34px;display:block;margin-bottom:4px}
+  .slots{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;direction:rtl}
+  .slot{width:46px;height:54px;border-radius:12px;background:#fff;box-shadow:var(--shadow);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900}
+  .slot.empty{border:2px dashed rgba(31,42,68,.25);background:transparent}
+  .pool{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;direction:rtl}
+  .pool button{width:48px;height:52px;border-radius:12px;border:none;background:var(--orange-soft);color:var(--navy);font-size:24px;font-weight:900;box-shadow:var(--shadow)}
+  .feedback{min-height:30px;font-size:18px;font-weight:800}
+  .feedback.ok{color:var(--green-d)} .feedback.bad{color:var(--red)}
+  .cta{border:none;border-radius:22px;background:var(--green);color:#fff;font-family:inherit;font-size:19px;font-weight:800;padding:16px;box-shadow:var(--shadow)}
+  .cta:disabled{opacity:.5}
+  .grid-count{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;width:100%;max-width:360px}
+  .tapobj{aspect-ratio:1/1;border-radius:14px;border:none;background:#fff;font-size:26px;box-shadow:var(--shadow)}
+  .tapobj.done{background:var(--green-soft);opacity:.55}
+  .cardgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%;max-width:380px}
+  .mcard{aspect-ratio:1/1;border-radius:14px;border:none;background:#fff;font-size:26px;box-shadow:var(--shadow);display:flex;align-items:center;justify-content:center}
+  .mcard.hidden{background:var(--navy);font-size:0;color:transparent}
+  .mcard.done{background:var(--green-soft)}
+  .swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:100%}
+  .swatch{aspect-ratio:1/1;border-radius:18px;border:none;font-size:30px;display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow)}
+  .note{font-size:13px;color:var(--muted);text-align:center;margin-top:10px}
+  .stars{font-size:20px;letter-spacing:2px}
+</style>
+</head>
+<body>
+<header>
+  <h1>لعبة <span>سليم</span></h1>
+  <div class="hud">
+    <div class="chip">⭐ <b id="hudPoints">0</b></div>
+    <div class="chip">🏅 <b id="hudLevel">1</b></div>
+  </div>
+</header>
+<div class="wrap">
+  <div id="home">
+    <button class="tile g" onclick="startWords()"><span class="glyph">🔤</span><span class="name">كلمات وحروف</span><span class="sub">ركّب وكمّل</span></button>
+    <button class="tile b" onclick="startMath()"><span class="glyph">➗</span><span class="name">حساب</span><span class="sub">جمع وطرح وضرب</span></button>
+    <button class="tile p" onclick="startMemory()"><span class="glyph">🃏</span><span class="name">الذاكرة</span><span class="sub">لاقي الأزواج</span></button>
+    <button class="tile o" onclick="startQuiz()"><span class="glyph">🎯</span><span class="name">وينها؟</span><span class="sub">أسئلة ونقاط</span></button>
+    <button class="tile y" onclick="startWarm()"><span class="glyph">🎨</span><span class="name">ألوان وحيوانات</span><span class="sub">تسخين سريع</span></button>
+    <button class="tile g" onclick="startShapes()"><span class="glyph">🔷</span><span class="name">أشكال</span><span class="sub">اعرف الشكل</span></button>
+  </div>
+  <div class="row">
+    <button id="snd" onclick="toggleSound()">🔊 الصوت</button>
+    <button id="reset" onclick="resetProgress()">↺ من الأول</button>
+  </div>
+</div>
+
+<div class="screen" id="scr">
+  <div class="topbar">
+    <button class="back" onclick="goHome()" aria-label="رجوع">➡️</button>
+    <div class="qmeta"><span id="qLabel">سؤال 1</span><span id="qScore">⭐ 0</span></div>
+  </div>
+  <div class="bar"><i id="qBar"></i></div>
+  <div class="prompt" id="qPrompt"></div>
+  <div class="stage" id="qStage"></div>
+  <div class="feedback" id="qFeedback"></div>
+  <button class="cta" id="qNext" onclick="nextStep()" style="display:none">اللي بعده</button>
+</div>
+
+<p class="note">لعبة سليم — نقاطك ومراحلك محفوظة على الجهاز.</p>
+
+<script>
+/* ================= بيانات ================= */
+/* كل حرف معاه ٣ كلمات، وكل كلمة معاها صورة */
+var LETTERS = [
+  ['أ', [['أسد','🦁'],['أرنب','🐰'],['أناناس','🍍']]],
+  ['ب', [['بطة','🦆'],['بيت','🏠'],['برتقال','🍊']]],
+  ['ت', [['تفاح','🍎'],['تمساح','🐊'],['تاج','👑']]],
+  ['ث', [['ثعلب','🦊'],['ثور','🐂'],['ثلج','❄️']]],
+  ['ج', [['جمل','🐪'],['جزر','🥕'],['جبل','⛰️']]],
+  ['ح', [['حصان','🐴'],['حوت','🐳'],['حقيبة','🎒']]],
+  ['خ', [['خروف','🐑'],['خيار','🥒'],['خفاش','🦇']]],
+  ['د', [['دب','🐻'],['دجاجة','🐔'],['دلفين','🐬']]],
+  ['ذ', [['ذرة','🌽'],['ذئب','🐺'],['ذبابة','🪰']]],
+  ['ر', [['رز','🍚'],['ريشة','🪶'],['روبوت','🤖']]],
+  ['ز', [['زرافة','🦒'],['زهرة','🌸'],['زيتون','🫒']]],
+  ['س', [['سمكة','🐟'],['سيارة','🚗'],['ساعة','⌚']]],
+  ['ش', [['شمس','☀️'],['شجرة','🌳'],['شمعة','🕯️']]],
+  ['ص', [['صاروخ','🚀'],['صقر','🦅'],['صندوق','📦']]],
+  ['ض', [['ضفدع','🐸'],['ضرس','🦷'],['ضوء','💡']]],
+  ['ط', [['طائرة','✈️'],['طماطم','🍅'],['طاووس','🦚']]],
+  ['ظ', [['ظرف','✉️'],['ظبي','🦌'],['ظلام','🌑']]],
+  ['ع', [['عصفور','🐦'],['عين','👁️'],['عنب','🍇']]],
+  ['غ', [['غيمة','☁️'],['غوريلا','🦍'],['غراب','🐦‍⬛']]],
+  ['ف', [['فيل','🐘'],['فراولة','🍓'],['فراشة','🦋']]],
+  ['ق', [['قطة','🐱'],['قمر','🌙'],['قلم','✏️']]],
+  ['ك', [['كلب','🐶'],['كتاب','📖'],['كرة','⚽']]],
+  ['ل', [['ليمون','🍋'],['لحم','🍖'],['لسان','👅']]],
+  ['م', [['موز','🍌'],['مفتاح','🔑'],['مدرسة','🏫']]],
+  ['ن', [['نحلة','🐝'],['نجمة','⭐'],['نظارة','👓']]],
+  ['ه', [['هدية','🎁'],['هاتف','📱'],['هرم','🏛️']]],
+  ['و', [['وردة','🌹'],['ولد','🧒'],['وعاء','🥣']]],
+  ['ي', [['يد','✋'],['ياسمين','🌼'],['يمامة','🕊️']]]
+];
+
+var ANIMALS = [
+  ['قطة','🐱','مواء'],['كلب','🐶','هو هو'],['بقرة','🐄','موو'],['أسد','🦁','زئير'],
+  ['بطة','🦆','بط بط'],['خروف','🐑','ماع'],['فيل','🐘','بررر'],['قرد','🐵','ويك ويك'],
+  ['حصان','🐴','صهيل'],['سمكة','🐟','بلوب'],['ديك','🐓','كوكوكو'],['ضفدع','🐸','كواك'],
+  ['نحلة','🐝','زززز'],['جمل','🐪','غرار'],['ذئب','🐺','عووو'],['دب','🐻','غررر'],
+  ['عصفور','🐦','تغريد'],['خروف صغير','🐑','ماع'],['حمار','🫏','هي ها'],['قط','🐈','مواء']
+];
+
+var COLORS = [
+  ['أحمر','#E24B4A','🍎'],['أزرق','#378ADD','🌊'],['أصفر','#EF9F27','🌻'],
+  ['أخضر','#639922','🍃'],['برتقالي','#D85A30','🍊'],['بنفسجي','#7F77DD','🍇'],
+  ['وردي','#D4537E','🌸'],['بني','#8B5E3C','🐻'],['أسود','#2B2B2B','🌑'],
+  ['أبيض','#F5F5F0','☁️'],['رمادي','#8A8A8A','🐘'],['تركوازي','#2BB3A3','🐬']
+];
+
+var SHAPES = [
+  ['دائرة','⭕'],['مربع','🟦'],['مثلث','🔺'],['مستطيل','▬'],['نجمة','⭐'],['قلب','❤️']
+];
+
+/* ================= حالة ونقاط ================= */
+var SAVE_KEY = 'saleem.game.v1';
+var state = { points:0, levels:{words:1, math:1, memory:1, quiz:1, warm:1, shapes:1}, correct:0, rounds:0 };
+try{
+  var raw = localStorage.getItem(SAVE_KEY);
+  if(raw){ var s = JSON.parse(raw); if(s && typeof s === 'object'){ state.points = s.points||0; state.levels = s.levels||state.levels; } }
+}catch(e){}
+
+function save(){
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify({points:state.points, levels:state.levels})); }catch(e){}
+  document.getElementById('hudPoints').textContent = state.points;
+  document.getElementById('hudLevel').textContent = overallLevel();
+  var qs = document.getElementById('qScore');
+  if(qs) qs.textContent = '⭐ ' + state.points;
+}
+function overallLevel(){ var t=0; for(var k in state.levels) t+=state.levels[k]; return Math.max(1, Math.round(t/6)); }
+function levelOf(mode){ return state.levels[mode] || 1; }
+function bumpLevel(mode){
+  state.correct++;
+  if(state.correct % 4 === 0){ state.levels[mode] = Math.min(9, levelOf(mode)+1); }
+}
+function award(n){ state.points += n; save(); }
+function resetProgress(){
+  if(!confirm('تحب نمسح النقاط ونبدأ من الأول؟')) return;
+  state.points = 0; state.levels = {words:1,math:1,memory:1,quiz:1,warm:1,shapes:1}; state.correct = 0;
+  save();
+}
+
+/* ================= نطق ================= */
+var sound = true;
+function speak(text){
+  if(!sound || !('speechSynthesis' in window)) return;
+  try{
+    speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = 'ar-EG'; u.rate = 0.95; u.pitch = 1;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+function toggleSound(){
+  sound = !sound;
+  var b = document.getElementById('snd');
+  b.textContent = sound ? '🔊 الصوت' : '🔇 الصوت';
+  b.className = sound ? '' : 'off';
+  b.setAttribute('aria-pressed', sound ? 'true' : 'false');
+  if(!sound && 'speechSynthesis' in window) speechSynthesis.cancel();
+}
+
+/* ================= أدوات ================= */
+function $(id){ return document.getElementById(id); }
+function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
+function shuffle(a){ var r=a.slice(); for(var i=r.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=r[i]; r[i]=r[j]; r[j]=t; } return r; }
+function range(n){ var a=[]; for(var i=0;i<n;i++) a.push(i); return a; }
+
+var session = { mode:null, step:0, total:10, correct:0, locked:false };
+
+function openScreen(bg){
+  $('home').parentNode.style.display = 'none';
+  var s = $('scr');
+  s.classList.add('on');
+  s.style.background = bg;
+  $('qNext').style.display = 'none';
+  $('qFeedback').textContent = '';
+  $('qFeedback').className = 'feedback';
+  window.scrollTo({top:0});
+}
+function goHome(){
+  if('speechSynthesis' in window) speechSynthesis.cancel();
+  $('scr').classList.remove('on');
+  $('home').parentNode.style.display = '';
+  save();
+}
+function setProgress(){
+  var pct = Math.round((session.step / session.total) * 100);
+  $('qBar').style.width = pct + '%';
+  $('qLabel').textContent = 'سؤال ' + Math.min(session.step+1, session.total) + ' من ' + session.total;
+  $('qScore').textContent = '⭐ ' + state.points;
+}
+function setPrompt(t){ $('qPrompt').textContent = t; }
+function setStage(html){ $('qStage').innerHTML = html; }
+function feedback(t, ok){
+  var f = $('qFeedback');
+  f.textContent = t;
+  f.className = 'feedback ' + (ok ? 'ok' : 'bad');
+}
+function showNext(label){
+  var b = $('qNext');
+  b.textContent = label || 'اللي بعده';
+  b.style.display = '';
+}
+function begin(mode, bg, total){
+  session = { mode:mode, step:0, total:total||10, correct:0, locked:false };
+  openScreen(bg);
+  setProgress();
+}
+
+/* ================= ١) كلمات وحروف ================= */
+var wordTask = null;
+
+function startWords(){
+  begin('words', '#E1F5EE', 10);
+  newWordTask();
+}
+
+function allWords(){
+  var out = [];
+  LETTERS.forEach(function(L){
+    L[1].forEach(function(w){ out.push({letter:L[0], word:w[0], pic:w[1]}); });
+  });
+  return out;
+}
+
+function newWordTask(){
+  session.locked = false;
+  $('qNext').style.display = 'none';
+  $('qFeedback').textContent = '';
+  var kind = session.step % 3;         // 0 ركّب، 1 ناقص، 2 صورة
+  var lvl = levelOf('words');
+  if(kind === 0) taskScramble();
+  else if(kind === 1) taskMissing(lvl);
+  else taskPicture(lvl);
+  setProgress();
+}
+
+/* ركّب الكلمة من حروف مبعثرة */
+function taskScramble(){
+  var item = pick(allWords());
+  var word = item.word;
+  var letters = word.split('');
+  var pool = shuffle(letters.concat(letters.length < 4 ? shuffle('بتسمك'.split('')).slice(0, 4 - letters.length) : []));
+  wordTask = { type:'scramble', word:word, item:item, built:[] };
+  setPrompt('ركّب الكلمة: ' + item.pic);
+  var slots = letters.map(function(_, i){ return '<div class="slot empty" id="slot'+i+'"></div>'; }).join('');
+  var poolHtml = pool.map(function(ch, i){ return '<button onclick="tapLetter('+i+')" id="pl'+i+'">'+ch+'</button>'; }).join('');
+  setStage('<div class="slots" id="slots">'+slots+'</div><div class="pool" id="pool">'+poolHtml+'</div>');
+  wordTask.pool = pool;
+  speak('ركّب كلمة ' + word);
+}
+
+function tapLetter(i){
+  if(!wordTask || wordTask.type !== 'scramble' || session.locked) return;
+  if(wordTask.built.length >= wordTask.word.length) return;
+  var ch = wordTask.pool[i];
+  if(ch === null) return;
+  wordTask.pool[i] = null;
+  var el = $('pl'+i); if(el){ el.disabled = true; el.style.opacity = '.35'; }
+  wordTask.built.push(ch);
+  var idx = wordTask.built.length - 1;
+  var slot = $('slot'+idx);
+  if(slot){ slot.textContent = ch; slot.classList.remove('empty'); }
+  if(wordTask.built.length === wordTask.word.length){
+    var made = wordTask.built.join('');
+    if(made === wordTask.word){
+      session.locked = true;
+      feedback('صح! ' + wordTask.word + ' ' + wordTask.item.pic, true);
+      award(3); bumpLevel('words'); speak(wordTask.word);
+      session.correct++; session.step++;
+      showNext();
+    }else{
+      feedback('مش صح، جرّب تاني', false);
+      setTimeout(resetScramble, 700);
+    }
+  }
+}
+
+function resetScramble(){
+  if(!wordTask || wordTask.type !== 'scramble') return;
+  wordTask.built = [];
+  var slots = document.querySelectorAll('#slots .slot');
+  for(var i=0;i<slots.length;i++){ slots[i].textContent=''; slots[i].classList.add('empty'); }
+  wordTask.pool.forEach(function(ch, i){
+    var el = $('pl'+i);
+    if(el && ch !== null){ el.disabled = false; el.style.opacity = ''; }
+  });
+}
+
+/* الحرف الناقص */
+function taskMissing(lvl){
+  var item = pick(allWords());
+  var word = item.word;
+  var pos = Math.floor(Math.random() * word.length);
+  var answer = word[pos];
+  var shown = word.split(''); shown[pos] = '؟';
+  var opts = shuffle([answer].concat(shuffle('بتجحخدذرزسشصضطظعغفقكلمنهوي'.split('').filter(function(c){ return c !== answer; })).slice(0, lvl > 2 ? 4 : 2)));
+  wordTask = { type:'missing', word:word, answer:answer, pos:pos, item:item };
+  setPrompt('إيه الحرف الناقص؟ ' + item.pic);
+  var optsHtml = opts.map(function(c, i){ return '<button class="opt" onclick="answerMissing(this,\''+c+'\')">'+c+'</button>'; }).join('');
+  setStage('<div class="word" dir="rtl">'+shown.join('')+'</div><div class="opts '+(opts.length>3?'three':'two')+'">'+optsHtml+'</div>');
+  speak('إيه الحرف الناقص في ' + word);
+}
+
+function answerMissing(btn, ch){
+  if(session.locked || !wordTask || wordTask.type !== 'missing') return;
+  if(ch === wordTask.answer){
+    btn.classList.add('ok');
+    session.locked = true;
+    feedback('صح! الكلمة ' + wordTask.word + ' ' + wordTask.item.pic, true);
+    award(3); bumpLevel('words'); speak(wordTask.word);
+    session.correct++; session.step++; showNext();
+  }else{
+    btn.classList.add('bad');
+    feedback('جرّب حرف تاني', false);
+    award(0);
+  }
+}
+
+/* طابق الكلمة بالصورة */
+function taskPicture(lvl){
+  var words = allWords();
+  var item = pick(words);
+  var wrong = shuffle(words.filter(function(w){ return w.word !== item.word; })).slice(0, lvl > 2 ? 3 : 2);
+  var opts = shuffle([item].concat(wrong));
+  wordTask = { type:'picture', item:item };
+  setPrompt('فين صورة: ' + item.word + '؟');
+  var html = opts.map(function(o, i){
+    return '<button class="opt" onclick="answerPicture(this,'+i+')"><span class="pic">'+o.pic+'</span></button>';
+  }).join('');
+  setStage('<div class="opts '+(opts.length>3?'three':'two')+'" id="picOpts" data-answer="'+opts.findIndex(function(o){return o.word===item.word;})+'">'+html+'</div>');
+  speak('فين صورة ' + item.word);
+}
+
+function answerPicture(btn, i){
+  if(session.locked || !wordTask || wordTask.type !== 'picture') return;
+  var box = $('picOpts');
+  var correctIdx = parseInt(box.getAttribute('data-answer'), 10);
+  if(i === correctIdx){
+    btn.classList.add('ok');
+    session.locked = true;
+    feedback('صح! ' + wordTask.item.word, true);
+    award(3); bumpLevel('words'); speak(wordTask.item.word);
+    session.correct++; session.step++; showNext();
+  }else{
+    btn.classList.add('bad');
+    feedback('مش دي، جرّب تاني', false);
+  }
+}
+
+/* ================= ٢) حساب ================= */
+var mathTask = null;
+
+function startMath(){
+  begin('math', '#E6F1FB', 10);
+  newMathTask();
+}
+
+function newMathTask(){
+  session.locked = false;
+  $('qNext').style.display = 'none';
+  $('qFeedback').textContent = '';
+  var lvl = levelOf('math');
+  var kind = session.step % 4;   // جمع، طرح، ضرب، الأكبر
+  if(kind === 0) mathAdd(lvl);
+  else if(kind === 1) mathSub(lvl);
+  else if(kind === 2) mathMul(lvl);
+  else mathBigger(lvl);
+  setProgress();
+}
+
+function optsFor(answer, spread){
+  var set = [answer];
+  var guard = 0;
+  while(set.length < 3 && guard++ < 60){
+    var d = answer + (Math.random() < .5 ? -1 : 1) * (1 + Math.floor(Math.random() * spread));
+    if(d >= 0 && set.indexOf(d) === -1) set.push(d);
+  }
+  while(set.length < 3) set.push(answer + set.length);
+  return shuffle(set);
+}
+
+function renderNumberOptions(answer, spread){
+  var opts = optsFor(answer, spread);
+  var html = opts.map(function(o){ return '<button class="opt" onclick="answerMath(this,'+o+')">'+o+'</button>'; }).join('');
+  setStage('<div class="opts three">'+html+'</div>');
+  mathTask.answer = answer;
+}
+
+function mathAdd(lvl){
+  var max = lvl >= 3 ? 50 : lvl === 2 ? 20 : 10;
+  var a = 1 + Math.floor(Math.random()*max), b = 1 + Math.floor(Math.random()*max);
+  mathTask = { type:'math', answer:a+b };
+  setPrompt(a + ' + ' + b + ' = ؟');
+  renderNumberOptions(a+b, lvl >= 3 ? 10 : 5);
+  speak(a + ' زائد ' + b);
+}
+function mathSub(lvl){
+  var max = lvl >= 3 ? 50 : lvl === 2 ? 20 : 10;
+  var a = 2 + Math.floor(Math.random()*max), b = 1 + Math.floor(Math.random()*(a-1));
+  mathTask = { type:'math', answer:a-b };
+  setPrompt(a + ' − ' + b + ' = ؟');
+  renderNumberOptions(a-b, lvl >= 3 ? 10 : 5);
+  speak(a + ' ناقص ' + b);
+}
+function mathMul(lvl){
+  var top = lvl >= 3 ? 10 : lvl === 2 ? 6 : 5;
+  var a = 2 + Math.floor(Math.random()*(top-1)), b = 2 + Math.floor(Math.random()*(top-1));
+  mathTask = { type:'math', answer:a*b };
+  setPrompt(a + ' × ' + b + ' = ؟');
+  renderNumberOptions(a*b, Math.max(4, Math.round(a*b/3)));
+  speak(a + ' في ' + b);
+}
+function mathBigger(lvl){
+  var max = lvl >= 3 ? 99 : lvl === 2 ? 40 : 15;
+  var a = 1 + Math.floor(Math.random()*max), b = 1 + Math.floor(Math.random()*max);
+  if(a === b) b = a + 1;
+  var bigger = Math.max(a,b);
+  mathTask = { type:'bigger', answer:bigger };
+  setPrompt('أنهي رقم أكبر؟');
+  setStage('<div class="opts two"><button class="opt" onclick="answerMath(this,'+a+')">'+a+'</button><button class="opt" onclick="answerMath(this,'+b+')">'+b+'</button></div>');
+  speak('أنهي رقم أكبر، ' + a + ' ولا ' + b);
+}
+
+function answerMath(btn, val){
+  if(session.locked || !mathTask) return;
+  if(val === mathTask.answer){
+    btn.classList.add('ok');
+    session.locked = true;
+    feedback('صح!', true);
+    award(3); bumpLevel('math');
+    session.correct++; session.step++; showNext();
+  }else{
+    btn.classList.add('bad');
+    feedback('جرّب تاني', false);
+  }
+}
+
+/* ================= ٣) الذاكرة ================= */
+var memTask = null;
+
+function startMemory(){
+  var lvl = levelOf('memory');
+  var pairs = Math.min(8, 4 + lvl);           // 5..8 أزواج
+  begin('memory', '#FBEAF0', pairs);
+  var pool = shuffle(ANIMALS).slice(0, pairs);
+  var cards = [];
+  pool.forEach(function(p, i){ cards.push({id:i, face:p[1], name:p[0]}); cards.push({id:i, face:p[1], name:p[0]}); });
+  cards = shuffle(cards);
+  memTask = { cards:cards, open:[], done:0, pairs:pairs, moves:0 };
+  setPrompt('لاقي الأزواج المتشابهة');
+  var cols = pairs > 6 ? 4 : 4;
+  var html = cards.map(function(c, i){
+    return '<button class="mcard hidden" id="mc'+i+'" onclick="flipCard('+i+')">'+c.face+'</button>';
+  }).join('');
+  setStage('<div class="cardgrid" style="grid-template-columns:repeat('+cols+',1fr)">'+html+'</div>');
+  $('qNext').style.display = 'none';
+  $('qFeedback').textContent = '';
+  setProgress();
+}
+
+function flipCard(i){
+  if(!memTask || session.locked) return;
+  var card = memTask.cards[i];
+  var el = $('mc'+i);
+  if(!el || !el.classList.contains('hidden')) return;
+  el.classList.remove('hidden');
+  memTask.open.push(i);
+  if(memTask.open.length === 2){
+    memTask.moves++;
+    var a = memTask.open[0], b = memTask.open[1];
+    if(memTask.cards[a].id === memTask.cards[b].id){
+      $('mc'+a).classList.add('done'); $('mc'+b).classList.add('done');
+      memTask.open = [];
+      memTask.done++;
+      award(2); speak(memTask.cards[a].name);
+      feedback('زواج صح!', true);
+      session.step = memTask.done;
+      setProgress();
+      if(memTask.done === memTask.pairs){ finishRound(); }
+    }else{
+      session.locked = true;
+      setTimeout(function(){
+        $('mc'+a).classList.add('hidden'); $('mc'+b).classList.add('hidden');
+        memTask.open = [];
+        session.locked = false;
+        feedback('جرّب تاني', false);
+      }, 750);
+    }
+  }
+}
+
+/* ================= ٤) وينها؟ (كويز بنقاط) ================= */
+var quizTask = null;
+
+function startQuiz(){
+  begin('quiz', '#FAEEDA', 10);
+  newQuizTask();
+}
+
+function newQuizTask(){
+  session.locked = false;
+  $('qNext').style.display = 'none';
+  $('qFeedback').textContent = '';
+  var lvl = levelOf('quiz');
+  var kind = session.step % 4;
+  if(kind === 0) quizLetter(lvl);
+  else if(kind === 1) quizSound(lvl);
+  else if(kind === 2) quizColor(lvl);
+  else quizCount(lvl);
+  setProgress();
+}
+
+function quizLetter(lvl){
+  var L = pick(LETTERS);
+  var right = { letter:L[0], word:L[1][0][0], pic:L[1][0][1] };
+  var wrong = shuffle(allWords().filter(function(w){ return w.letter !== L[0]; })).slice(0, lvl > 2 ? 3 : 2);
+  var opts = shuffle([right].concat(wrong));
+  quizTask = { answer: right.word };
+  setPrompt('أنهي كلمة تبدأ بحرف «' + L[0] + '»؟');
+  var html = opts.map(function(o){
+    return '<button class="opt" onclick="answerQuiz(this,\''+o.word+'\')"><span class="pic">'+o.pic+'</span>'+o.word+'</button>';
+  }).join('');
+  setStage('<div class="opts '+(opts.length>3?'three':'two')+'">'+html+'</div>');
+  speak('أنهي كلمة تبدأ بحرف ' + L[0]);
+}
+
+function quizSound(lvl){
+  var a = pick(ANIMALS);
+  var wrong = shuffle(ANIMALS.filter(function(x){ return x[0] !== a[0]; })).slice(0, lvl > 2 ? 3 : 2);
+  var opts = shuffle([a].concat(wrong));
+  quizTask = { answer: a[0] };
+  setPrompt('مين اللي بيقول «' + a[2] + '»؟');
+  var html = opts.map(function(o){
+    return '<button class="opt" onclick="answerQuiz(this,\''+o[0]+'\')"><span class="pic">'+o[1]+'</span>'+o[0]+'</button>';
+  }).join('');
+  setStage('<div class="opts '+(opts.length>3?'three':'two')+'">'+html+'</div>');
+  speak('مين اللي بيقول ' + a[2]);
+}
+
+function quizColor(lvl){
+  var c = pick(COLORS);
+  var wrong = shuffle(COLORS.filter(function(x){ return x[0] !== c[0]; })).slice(0, lvl > 2 ? 3 : 2);
+  var opts = shuffle([c].concat(wrong));
+  quizTask = { answer: c[0] };
+  setPrompt('إيه لون اللي في الصورة؟');
+  var html = opts.map(function(o){
+    return '<button class="opt" onclick="answerQuiz(this,\''+o[0]+'\')">'+o[0]+'</button>';
+  }).join('');
+  setStage('<div class="bigemoji">'+c[2]+'</div><div class="opts '+(opts.length>3?'three':'two')+'">'+html+'</div>');
+  speak('إيه لون ' + c[0]);
+}
+
+function quizCount(lvl){
+  var n = 3 + Math.floor(Math.random() * (lvl >= 3 ? 12 : 6));
+  var emoji = pick(['⭐','🍎','🐟','🎈','🍬']);
+  quizTask = { answer: String(n) };
+  setPrompt('عدّ وقلّي فيه كام؟');
+  var opts = optsFor(n, 3).map(function(o){ return '<button class="opt" onclick="answerQuiz(this,\''+o+'\')">'+o+'</button>'; }).join('');
+  setStage('<div class="word" style="font-size:26px;line-height:1.6">'+emoji.repeat(n)+'</div><div class="opts three">'+opts+'</div>');
+  speak('عدّ وقلّي فيه كام');
+}
+
+function answerQuiz(btn, val){
+  if(session.locked || !quizTask) return;
+  if(String(val) === String(quizTask.answer)){
+    btn.classList.add('ok');
+    session.locked = true;
+    feedback('صح! +5', true);
+    award(5); bumpLevel('quiz');
+    session.correct++; session.step++; showNext();
+  }else{
+    btn.classList.add('bad');
+    feedback('غلط، فكّر تاني', false);
+  }
+}
+
+/* ================= ٥) ألوان وحيوانات (تسخين) ================= */
+function startWarm(){
+  begin('warm', '#F4F0E1', 8);
+  newWarm();
+}
+function newWarm(){
+  session.locked = false;
+  $('qNext').style.display = 'none';
+  $('qFeedback').textContent = '';
+  if(session.step % 2 === 0){
+    var c = pick(COLORS);
+    setPrompt('ده لون ' + c[0]);
+    setStage('<div class="swatch" style="background:'+c[1]+';width:140px;height:140px;border-radius:34px">'+c[2]+'</div>');
+    speak('ده لون ' + c[0]);
+    showNext('اللي بعده');
+    session.locked = true;
+    session.step++; setProgress();
+  }else{
+    var a = pick(ANIMALS);
+    setPrompt(a[0] + ' بيقول ' + a[2]);
+    setStage('<div class="bigemoji">'+a[1]+'</div>');
+    speak(a[0] + ' بيقول ' + a[2]);
+    showNext('اللي بعده');
+    session.locked = true;
+    session.step++; setProgress();
+  }
+}
+
+/* ================= ٦) أشكال ================= */
+function startShapes(){
+  begin('shapes', '#E1F5EE', 8);
+  newShapeTask();
+}
+function newShapeTask(){
+  session.locked = false;
+  $('qNext').style.display = 'none';
+  $('qFeedback').textContent = '';
+  var s = pick(SHAPES);
+  var wrong = shuffle(SHAPES.filter(function(x){ return x[0] !== s[0]; })).slice(0, 2);
+  var opts = shuffle([s].concat(wrong));
+  setPrompt('إيه اسم الشكل ده؟');
+  var html = opts.map(function(o){
+    return '<button class="opt" onclick="answerShape(this,\''+o[0]+'\')">'+o[1]+' '+o[0]+'</button>';
+  }).join('');
+  setStage('<div class="bigemoji">'+s[1]+'</div><div class="opts three">'+html+'</div>');
+  speak('إيه اسم الشكل ده');
+  quizTask = { answer: s[0] };
+  setProgress();
+}
+function answerShape(btn, val){
+  if(session.locked || !quizTask) return;
+  if(val === quizTask.answer){
+    btn.classList.add('ok');
+    session.locked = true;
+    feedback('صح!', true);
+    award(3); bumpLevel('shapes');
+    session.correct++; session.step++; showNext();
+  }else{
+    btn.classList.add('bad');
+    feedback('مش الشكل ده', false);
+  }
+}
+
+/* ================= التنقل بين الأسئلة ================= */
+function nextStep(){
+  if(session.step >= session.total){ finishRound(); return; }
+  if(session.mode === 'words') newWordTask();
+  else if(session.mode === 'math') newMathTask();
+  else if(session.mode === 'quiz') newQuizTask();
+  else if(session.mode === 'warm') newWarm();
+  else if(session.mode === 'shapes') newShapeTask();
+  else goHome();
+}
+
+function finishRound(){
+  session.locked = true;
+  var stars = '⭐'.repeat(Math.min(5, Math.max(1, Math.round(session.correct / Math.max(1, session.total) * 5))));
+  setPrompt('خلصت الجولة!');
+  setStage('<div class="stars">'+stars+'</div><div class="word">نقاطك: '+state.points+'</div>');
+  $('qFeedback').textContent = '';
+  feedback('شاطر يا سليم!', true);
+  var b = $('qNext');
+  b.textContent = 'جولة تانية';
+  b.style.display = '';
+  b.onclick = function(){
+    b.onclick = nextStep;
+    var mode = session.mode;
+    if(mode === 'words') startWords();
+    else if(mode === 'math') startMath();
+    else if(mode === 'quiz') startQuiz();
+    else if(mode === 'memory') startMemory();
+    else if(mode === 'warm') startWarm();
+    else if(mode === 'shapes') startShapes();
+    else goHome();
+  };
+  save();
+  speak('شاطر يا سليم');
+}
+
+/* ================= بداية ================= */
+save();
+</script>
+</body>
+</html>

@@ -68,10 +68,10 @@
   .opt.ok{background:var(--green-soft);border:2px solid var(--green)}
   .opt.bad{background:#FBE3E3;border:2px solid var(--red)}
   .opt .pic{font-size:34px;display:block;margin-bottom:4px}
-  .slots{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;direction:ltr}
+  .slots{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;direction:rtl}
   .slot{width:46px;height:54px;border-radius:12px;background:#fff;box-shadow:var(--shadow);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900}
   .slot.empty{border:2px dashed rgba(31,42,68,.25);background:transparent}
-  .pool{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;direction:ltr}
+  .pool{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;direction:rtl}
   .pool button{width:48px;height:52px;border-radius:12px;border:none;background:var(--orange-soft);color:var(--navy);font-size:24px;font-weight:900;box-shadow:var(--shadow)}
   .feedback{min-height:30px;font-size:18px;font-weight:800}
   .feedback.ok{color:var(--green-d)} .feedback.bad{color:var(--red)}
@@ -82,7 +82,7 @@
   .tapobj.done{background:var(--green-soft);opacity:.55}
   .cardgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%;max-width:380px}
   .mcard{aspect-ratio:1/1;border-radius:14px;border:none;background:#fff;font-size:26px;box-shadow:var(--shadow);display:flex;align-items:center;justify-content:center}
-  .mcard.hidden{background:var(--navy);color:transparent}
+  .mcard.hidden{background:var(--navy);font-size:0;color:transparent}
   .mcard.done{background:var(--green-soft)}
   .swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:100%}
   .swatch{aspect-ratio:1/1;border-radius:18px;border:none;font-size:30px;display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow)}
@@ -582,7 +582,7 @@ function newQuizTask(){
 
 function quizLetter(lvl){
   var L = pick(LETTERS);
-  var right = L[1][0];
+  var right = { letter:L[0], word:L[1][0][0], pic:L[1][0][1] };
   var wrong = shuffle(allWords().filter(function(w){ return w.letter !== L[0]; })).slice(0, lvl > 2 ? 3 : 2);
   var opts = shuffle([right].concat(wrong));
   quizTask = { answer: right.word };

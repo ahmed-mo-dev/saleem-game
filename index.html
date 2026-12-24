@@ -53,7 +53,8 @@
   .bar{height:8px;border-radius:99px;background:rgba(31,42,68,.10);overflow:hidden;width:100%}
   .bar > i{display:block;height:100%;background:var(--green);width:0%;transition:width .25s ease}
   .prompt{font-size:clamp(20px,5.4vw,26px);font-weight:800;text-align:center;line-height:1.5;margin:4px 0}
-  .stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
+  .stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center}
+  .eq{font-size:clamp(36px,12vw,52px);font-weight:900;direction:ltr;unicode-bidi:isolate;letter-spacing:3px;line-height:1.2}
   .bigemoji{font-size:clamp(64px,20vw,96px);line-height:1}
   .word{font-size:clamp(28px,8vw,38px);font-weight:900;letter-spacing:.5px}
   .opts{display:grid;gap:10px;width:100%}
@@ -449,10 +450,11 @@ function optsFor(answer, spread){
   return shuffle(set);
 }
 
-function renderNumberOptions(answer, spread){
+function renderEquation(eq, answer, spread){
   var opts = optsFor(answer, spread);
   var html = opts.map(function(o){ return '<button class="opt" onclick="answerMath(this,'+o+')">'+o+'</button>'; }).join('');
-  setStage('<div class="opts three">'+html+'</div>');
+  setPrompt('');
+  setStage('<div class="eq" dir="ltr">'+eq+' = ؟</div><div class="opts three">'+html+'</div>');
   mathTask.answer = answer;
 }
 
@@ -460,24 +462,21 @@ function mathAdd(lvl){
   var max = lvl >= 3 ? 50 : lvl === 2 ? 20 : 10;
   var a = 1 + Math.floor(Math.random()*max), b = 1 + Math.floor(Math.random()*max);
   mathTask = { type:'math', answer:a+b };
-  setPrompt(a + ' + ' + b + ' = ؟');
-  renderNumberOptions(a+b, lvl >= 3 ? 10 : 5);
+  renderEquation(a + ' + ' + b, a+b, lvl >= 3 ? 10 : 5);
   speak(a + ' زائد ' + b);
 }
 function mathSub(lvl){
   var max = lvl >= 3 ? 50 : lvl === 2 ? 20 : 10;
   var a = 2 + Math.floor(Math.random()*max), b = 1 + Math.floor(Math.random()*(a-1));
   mathTask = { type:'math', answer:a-b };
-  setPrompt(a + ' − ' + b + ' = ؟');
-  renderNumberOptions(a-b, lvl >= 3 ? 10 : 5);
+  renderEquation(a + ' − ' + b, a-b, lvl >= 3 ? 10 : 5);
   speak(a + ' ناقص ' + b);
 }
 function mathMul(lvl){
   var top = lvl >= 3 ? 10 : lvl === 2 ? 6 : 5;
   var a = 2 + Math.floor(Math.random()*(top-1)), b = 2 + Math.floor(Math.random()*(top-1));
   mathTask = { type:'math', answer:a*b };
-  setPrompt(a + ' × ' + b + ' = ؟');
-  renderNumberOptions(a*b, Math.max(4, Math.round(a*b/3)));
+  renderEquation(a + ' × ' + b, a*b, Math.max(4, Math.round(a*b/3)));
   speak(a + ' في ' + b);
 }
 function mathBigger(lvl){
@@ -510,7 +509,7 @@ var memTask = null;
 
 function startMemory(){
   var lvl = levelOf('memory');
-  var pairs = Math.min(8, 4 + lvl);           // 5..8 أزواج
+  var pairs = lvl >= 3 ? 8 : 6;               // ٤×٣ أو ٤×٤
   begin('memory', '#FBEAF0', pairs);
   var pool = shuffle(ANIMALS).slice(0, pairs);
   var cards = [];
@@ -518,7 +517,7 @@ function startMemory(){
   cards = shuffle(cards);
   memTask = { cards:cards, open:[], done:0, pairs:pairs, moves:0 };
   setPrompt('لاقي الأزواج المتشابهة');
-  var cols = pairs > 6 ? 4 : 4;
+  var cols = 4;
   var html = cards.map(function(c, i){
     return '<button class="mcard hidden" id="mc'+i+'" onclick="flipCard('+i+')">'+c.face+'</button>';
   }).join('');

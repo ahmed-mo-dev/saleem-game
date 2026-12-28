@@ -89,9 +89,26 @@
   .swatch{aspect-ratio:1/1;border-radius:18px;border:none;font-size:30px;display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow)}
   .note{font-size:13px;color:var(--muted);text-align:center;margin-top:10px}
   .stars{font-size:20px;letter-spacing:2px}
+  .opts.four{grid-template-columns:1fr 1fr}
+  .opts.three .opt{font-size:clamp(15px,4.4vw,20px)}
+  .opts.four .opt{font-size:clamp(15px,4.2vw,19px)}
+  .tile{position:relative}
+  .tile .lvl{position:absolute;top:8px;inset-inline-start:10px;background:#fff;border-radius:999px;font-size:11px;font-weight:800;color:var(--green-d);padding:3px 8px;box-shadow:var(--shadow)}
+  .toast{position:fixed;inset-inline:0;bottom:22px;margin:auto;width:max-content;max-width:90%;background:var(--green);color:#fff;font-weight:800;font-size:16px;padding:12px 20px;border-radius:999px;box-shadow:0 10px 24px rgba(31,42,68,.25);opacity:0;transform:translateY(12px);transition:opacity .25s ease,transform .25s ease;z-index:50;pointer-events:none}
+  .toast.on{opacity:1;transform:none}
+  .mcard{transition:transform .15s ease,background .2s ease}
+  .mcard.open{background:var(--orange-soft)}
+  .memgrid{display:grid;gap:8px;width:100%;max-width:420px}
+  .memhud{display:flex;gap:14px;justify-content:center;font-size:14px;font-weight:800;color:var(--muted)}
+  .summary{display:flex;flex-direction:column;gap:8px;align-items:center;font-weight:800;text-align:center}
+  .summary .big{font-size:22px}
+  .summary .pts{color:var(--orange);font-size:22px}
+  .summary .lvlup{color:var(--green-d);font-size:16px}
+  .cta.ghost{background:rgba(255,255,255,.92);color:var(--navy)}
 </style>
 </head>
 <body>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <header>
   <h1>لعبة <span>سليم</span></h1>
   <div class="hud">
@@ -101,12 +118,12 @@
 </header>
 <div class="wrap">
   <div id="home">
-    <button class="tile g" onclick="startWords()"><span class="glyph">🔤</span><span class="name">كلمات وحروف</span><span class="sub">ركّب وكمّل</span></button>
-    <button class="tile b" onclick="startMath()"><span class="glyph">➗</span><span class="name">حساب</span><span class="sub">جمع وطرح وضرب</span></button>
-    <button class="tile p" onclick="startMemory()"><span class="glyph">🃏</span><span class="name">الذاكرة</span><span class="sub">لاقي الأزواج</span></button>
-    <button class="tile o" onclick="startQuiz()"><span class="glyph">🎯</span><span class="name">وينها؟</span><span class="sub">أسئلة ونقاط</span></button>
-    <button class="tile y" onclick="startWarm()"><span class="glyph">🎨</span><span class="name">ألوان وحيوانات</span><span class="sub">تسخين سريع</span></button>
-    <button class="tile g" onclick="startShapes()"><span class="glyph">🔷</span><span class="name">أشكال</span><span class="sub">اعرف الشكل</span></button>
+    <button class="tile g" onclick="startWords()"><span class="lvl" id="lvl-words">مستوى ١</span><span class="glyph">🔤</span><span class="name">كلمات وحروف</span><span class="sub">ركّب وكمّل</span></button>
+    <button class="tile b" onclick="startMath()"><span class="lvl" id="lvl-math">مستوى ١</span><span class="glyph">➗</span><span class="name">حساب</span><span class="sub">جمع وطرح وضرب</span></button>
+    <button class="tile p" onclick="startMemory()"><span class="lvl" id="lvl-memory">مستوى ١</span><span class="glyph">🃏</span><span class="name">الذاكرة</span><span class="sub">لاقي الأزواج</span></button>
+    <button class="tile o" onclick="startQuiz()"><span class="lvl" id="lvl-quiz">مستوى ١</span><span class="glyph">🎯</span><span class="name">وينها؟</span><span class="sub">أسئلة ونقاط</span></button>
+    <button class="tile y" onclick="startWarm()"><span class="lvl" id="lvl-warm">مستوى ١</span><span class="glyph">🎨</span><span class="name">ألوان وحيوانات</span><span class="sub">تسخين سريع</span></button>
+    <button class="tile g" onclick="startShapes()"><span class="lvl" id="lvl-shapes">مستوى ١</span><span class="glyph">🔷</span><span class="name">أشكال</span><span class="sub">اعرف الشكل</span></button>
   </div>
   <div class="row">
     <button id="snd" onclick="toggleSound()">🔊 الصوت</button>
@@ -124,6 +141,7 @@
   <div class="stage" id="qStage"></div>
   <div class="feedback" id="qFeedback"></div>
   <button class="cta" id="qNext" onclick="nextStep()" style="display:none">اللي بعده</button>
+  <button class="cta ghost" id="qHome" onclick="goHome()" style="display:none">🏠 الرئيسية</button>
 </div>
 
 <p class="note">لعبة سليم — نقاطك ومراحلك محفوظة على الجهاز.</p>
@@ -183,34 +201,66 @@ var SHAPES = [
 
 /* ================= حالة ونقاط ================= */
 var SAVE_KEY = 'saleem.game.v1';
-var state = { points:0, levels:{words:1, math:1, memory:1, quiz:1, warm:1, shapes:1}, correct:0, rounds:0 };
+var MODES = ['words','math','memory','quiz','warm','shapes'];
+var MODE_NAMES = {words:'كلمات وحروف', math:'حساب', memory:'الذاكرة', quiz:'وينها؟', warm:'ألوان وحيوانات', shapes:'أشكال'};
+var state = { points:0, levels:{words:1, math:1, memory:1, quiz:1, warm:1, shapes:1}, correct:0, bestStreak:0, sound:true };
 try{
   var raw = localStorage.getItem(SAVE_KEY);
-  if(raw){ var s = JSON.parse(raw); if(s && typeof s === 'object'){ state.points = s.points||0; state.levels = s.levels||state.levels; } }
+  if(raw){
+    var s = JSON.parse(raw);
+    if(s && typeof s === 'object'){
+      if(typeof s.points === 'number') state.points = s.points;
+      if(s.levels && typeof s.levels === 'object'){
+        MODES.forEach(function(m){ if(typeof s.levels[m] === 'number') state.levels[m] = Math.max(1, Math.min(9, s.levels[m])); });
+      }
+      if(typeof s.correct === 'number') state.correct = s.correct;
+      if(typeof s.bestStreak === 'number') state.bestStreak = s.bestStreak;
+      if(typeof s.sound === 'boolean') state.sound = s.sound;
+    }
+  }
 }catch(e){}
 
 function save(){
-  try{ localStorage.setItem(SAVE_KEY, JSON.stringify({points:state.points, levels:state.levels})); }catch(e){}
-  document.getElementById('hudPoints').textContent = state.points;
-  document.getElementById('hudLevel').textContent = overallLevel();
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify({points:state.points, levels:state.levels, correct:state.correct, bestStreak:state.bestStreak, sound:state.sound})); }catch(e){}
+  var hp = document.getElementById('hudPoints'); if(hp) hp.textContent = state.points;
+  var hl = document.getElementById('hudLevel'); if(hl) hl.textContent = overallLevel();
   var qs = document.getElementById('qScore');
   if(qs) qs.textContent = '⭐ ' + state.points;
+  MODES.forEach(function(m){
+    var el = document.getElementById('lvl-' + m);
+    if(el) el.textContent = 'مستوى ' + levelOf(m);
+  });
 }
 function overallLevel(){ var t=0; for(var k in state.levels) t+=state.levels[k]; return Math.max(1, Math.round(t/6)); }
 function levelOf(mode){ return state.levels[mode] || 1; }
-function bumpLevel(mode){
-  state.correct++;
-  if(state.correct % 4 === 0){ state.levels[mode] = Math.min(9, levelOf(mode)+1); }
+function setLevel(mode, n){ state.levels[mode] = Math.max(1, Math.min(9, n)); save(); }
+function bumpLevel(mode){ state.correct++; }
+function award(n){ if(!n) return; state.points += n; save(); }
+function toast(msg){
+  var t = document.getElementById('toast');
+  if(!t) return;
+  t.textContent = msg;
+  t.classList.add('on');
+  setTimeout(function(){ t.classList.remove('on'); }, 2200);
 }
-function award(n){ state.points += n; save(); }
 function resetProgress(){
-  if(!confirm('تحب نمسح النقاط ونبدأ من الأول؟')) return;
-  state.points = 0; state.levels = {words:1,math:1,memory:1,quiz:1,warm:1,shapes:1}; state.correct = 0;
+  if(!confirm('تحب نمسح النقاط والمراحل ونبدأ من الأول؟')) return;
+  state.points = 0;
+  state.levels = {words:1,math:1,memory:1,quiz:1,warm:1,shapes:1};
+  state.correct = 0; state.bestStreak = 0;
   save();
+  toast('مسحنا كل حاجة، نبدأ من جديد 💪');
 }
 
 /* ================= نطق ================= */
-var sound = true;
+var sound = state.sound !== false;
+function applySound(){
+  var b = document.getElementById('snd');
+  if(!b) return;
+  b.textContent = sound ? '🔊 الصوت' : '🔇 الصوت';
+  b.className = sound ? '' : 'off';
+  b.setAttribute('aria-pressed', sound ? 'true' : 'false');
+}
 function speak(text){
   if(!sound || !('speechSynthesis' in window)) return;
   try{
@@ -222,10 +272,9 @@ function speak(text){
 }
 function toggleSound(){
   sound = !sound;
-  var b = document.getElementById('snd');
-  b.textContent = sound ? '🔊 الصوت' : '🔇 الصوت';
-  b.className = sound ? '' : 'off';
-  b.setAttribute('aria-pressed', sound ? 'true' : 'false');
+  state.sound = sound;
+  applySound();
+  save();
   if(!sound && 'speechSynthesis' in window) speechSynthesis.cancel();
 }
 
@@ -237,18 +286,26 @@ function range(n){ var a=[]; for(var i=0;i<n;i++) a.push(i); return a; }
 
 var session = { mode:null, step:0, total:10, correct:0, locked:false };
 
+var pendingTimer = null;
+function clearTimer(){ if(pendingTimer){ clearTimeout(pendingTimer); pendingTimer = null; } }
+
 function openScreen(bg){
+  clearTimer();
   $('home').parentNode.style.display = 'none';
   var s = $('scr');
   s.classList.add('on');
   s.style.background = bg;
   $('qNext').style.display = 'none';
+  $('qNext').onclick = nextStep;
+  var h = $('qHome'); if(h) h.style.display = 'none';
   $('qFeedback').textContent = '';
   $('qFeedback').className = 'feedback';
   window.scrollTo({top:0});
 }
 function goHome(){
+  clearTimer();
   if('speechSynthesis' in window) speechSynthesis.cancel();
+  session.locked = true;
   $('scr').classList.remove('on');
   $('home').parentNode.style.display = '';
   save();
@@ -256,7 +313,11 @@ function goHome(){
 function setProgress(){
   var pct = Math.round((session.step / session.total) * 100);
   $('qBar').style.width = pct + '%';
-  $('qLabel').textContent = 'سؤال ' + Math.min(session.step+1, session.total) + ' من ' + session.total;
+  if(session.mode === 'memory'){
+    $('qLabel').textContent = 'أزواج ' + Math.min(session.step, session.total) + ' من ' + session.total;
+  }else{
+    $('qLabel').textContent = 'سؤال ' + Math.min(session.step+1, session.total) + ' من ' + session.total;
+  }
   $('qScore').textContent = '⭐ ' + state.points;
 }
 function setPrompt(t){ $('qPrompt').textContent = t; }
@@ -507,139 +568,243 @@ function answerMath(btn, val){
 /* ================= ٣) الذاكرة ================= */
 var memTask = null;
 
+function memPairsFor(lvl){ return lvl <= 2 ? 6 : lvl <= 4 ? 8 : 10; }
+
 function startMemory(){
   var lvl = levelOf('memory');
-  var pairs = lvl >= 3 ? 8 : 6;               // ٤×٣ أو ٤×٤
+  var pairs = memPairsFor(lvl);
+  var cols = pairs >= 10 ? 5 : 4;
   begin('memory', '#FBEAF0', pairs);
   var pool = shuffle(ANIMALS).slice(0, pairs);
   var cards = [];
   pool.forEach(function(p, i){ cards.push({id:i, face:p[1], name:p[0]}); cards.push({id:i, face:p[1], name:p[0]}); });
   cards = shuffle(cards);
   memTask = { cards:cards, open:[], done:0, pairs:pairs, moves:0 };
+  session.correct = 0;
   setPrompt('لاقي الأزواج المتشابهة');
-  var cols = 4;
   var html = cards.map(function(c, i){
-    return '<button class="mcard hidden" id="mc'+i+'" onclick="flipCard('+i+')">'+c.face+'</button>';
+    return '<button class="mcard hidden" id="mc'+i+'" onclick="flipCard('+i+')" aria-label="كارت">'+c.face+'</button>';
   }).join('');
-  setStage('<div class="cardgrid" style="grid-template-columns:repeat('+cols+',1fr)">'+html+'</div>');
-  $('qNext').style.display = 'none';
-  $('qFeedback').textContent = '';
+  setStage('<div class="memhud"><span>حركات: <b id="memMoves">0</b></span><span>أزواج: <b id="memDone">0</b> من '+pairs+'</span></div>'
+    + '<div class="memgrid" style="grid-template-columns:repeat('+cols+',1fr)">'+html+'</div>');
   setProgress();
+}
+
+function memHud(){
+  var m = $('memMoves'), d = $('memDone');
+  if(m) m.textContent = memTask.moves;
+  if(d) d.textContent = memTask.done;
 }
 
 function flipCard(i){
   if(!memTask || session.locked) return;
-  var card = memTask.cards[i];
-  var el = $('mc'+i);
+  var el = $('mc' + i);
   if(!el || !el.classList.contains('hidden')) return;
   el.classList.remove('hidden');
+  el.classList.add('open');
   memTask.open.push(i);
-  if(memTask.open.length === 2){
-    memTask.moves++;
-    var a = memTask.open[0], b = memTask.open[1];
-    if(memTask.cards[a].id === memTask.cards[b].id){
-      $('mc'+a).classList.add('done'); $('mc'+b).classList.add('done');
-      memTask.open = [];
-      memTask.done++;
-      award(2); speak(memTask.cards[a].name);
-      feedback('زواج صح!', true);
-      session.step = memTask.done;
-      setProgress();
-      if(memTask.done === memTask.pairs){ finishRound(); }
-    }else{
-      session.locked = true;
-      setTimeout(function(){
-        $('mc'+a).classList.add('hidden'); $('mc'+b).classList.add('hidden');
-        memTask.open = [];
-        session.locked = false;
-        feedback('جرّب تاني', false);
-      }, 750);
+  if(memTask.open.length < 2){
+    $('qFeedback').textContent = '';
+    $('qFeedback').className = 'feedback';
+    return;
+  }
+  memTask.moves++;
+  memHud();
+  var a = memTask.open[0], b = memTask.open[1];
+  if(memTask.cards[a].id === memTask.cards[b].id){
+    var ca = $('mc'+a), cb = $('mc'+b);
+    if(ca){ ca.classList.remove('open'); ca.classList.add('done'); ca.disabled = true; }
+    if(cb){ cb.classList.remove('open'); cb.classList.add('done'); cb.disabled = true; }
+    memTask.open = [];
+    memTask.done++;
+    session.correct = memTask.done;
+    session.step = memTask.done;
+    award(2);
+    memHud();
+    setProgress();
+    feedback('زواج صح! نقطتين', true);
+    speak(memTask.cards[a].name);
+    if(memTask.done === memTask.pairs){
+      var eff = Math.min(1, (memTask.pairs * 1.8) / Math.max(1, memTask.moves));
+      clearTimer();
+      pendingTimer = setTimeout(function(){ pendingTimer = null; finishRound(eff); }, 450);
     }
+  }else{
+    session.locked = true;
+    feedback('مش زواج، جرّب تاني', false);
+    clearTimer();
+    pendingTimer = setTimeout(function(){
+      pendingTimer = null;
+      var x = $('mc'+a), y = $('mc'+b);
+      if(x){ x.classList.add('hidden'); x.classList.remove('open'); }
+      if(y){ y.classList.add('hidden'); y.classList.remove('open'); }
+      if(memTask) memTask.open = [];
+      session.locked = false;
+    }, 780);
   }
 }
 
-/* ================= ٤) وينها؟ (كويز بنقاط) ================= */
+/* ================= ٤) وينها؟ (كويز بنقاط بيصعّب) ================= */
 var quizTask = null;
+var streak = 0;
 
 function startQuiz(){
+  streak = 0;
   begin('quiz', '#FAEEDA', 10);
   newQuizTask();
+}
+
+function quizKinds(lvl){
+  var k = ['letter','color'];
+  if(lvl >= 2) k.push('sound');
+  if(lvl >= 3) k.push('count');
+  if(lvl >= 4) k.push('length');
+  if(lvl >= 6) k.push('missing');
+  return k;
+}
+
+function quizOptCount(lvl){ return lvl <= 1 ? 2 : lvl <= 3 ? 3 : 4; }
+
+function numberOpts(answer, spread, count){
+  var set = [answer], guard = 0;
+  while(set.length < count && guard++ < 80){
+    var d = answer + (Math.random() < .5 ? -1 : 1) * (1 + Math.floor(Math.random() * spread));
+    if(d >= 0 && set.indexOf(d) === -1) set.push(d);
+  }
+  while(set.length < count) set.push(answer + set.length);
+  return shuffle(set);
+}
+
+function quizOptionsHtml(opts, labelFn){
+  var cls = opts.length > 3 ? 'four' : opts.length === 3 ? 'three' : 'two';
+  return '<div class="opts ' + cls + '">' + opts.map(function(o, i){
+    return '<button class="opt" onclick="answerQuiz(this,' + i + ')">' + labelFn(o) + '</button>';
+  }).join('') + '</div>';
 }
 
 function newQuizTask(){
   session.locked = false;
   $('qNext').style.display = 'none';
+  var h = $('qHome'); if(h) h.style.display = 'none';
   $('qFeedback').textContent = '';
+  $('qFeedback').className = 'feedback';
   var lvl = levelOf('quiz');
-  var kind = session.step % 4;
-  if(kind === 0) quizLetter(lvl);
-  else if(kind === 1) quizSound(lvl);
-  else if(kind === 2) quizColor(lvl);
-  else quizCount(lvl);
+  var kinds = quizKinds(lvl);
+  var kind = kinds[session.step % kinds.length];
+  var n = quizOptCount(lvl);
+  if(kind === 'letter') quizLetter(lvl, n);
+  else if(kind === 'color') quizColor(lvl, n);
+  else if(kind === 'sound') quizSound(lvl, n);
+  else if(kind === 'count') quizCount(lvl, n);
+  else if(kind === 'length') quizLength(lvl, n);
+  else quizMissing(lvl, n);
   setProgress();
 }
 
-function quizLetter(lvl){
+function quizLetter(lvl, n){
   var L = pick(LETTERS);
-  var right = { letter:L[0], word:L[1][0][0], pic:L[1][0][1] };
-  var wrong = shuffle(allWords().filter(function(w){ return w.letter !== L[0]; })).slice(0, lvl > 2 ? 3 : 2);
-  var opts = shuffle([right].concat(wrong));
-  quizTask = { answer: right.word };
+  var right = L[1][0];
+  var wrong = shuffle(allWords().filter(function(w){ return w.letter !== L[0]; })).slice(0, n - 1);
+  var opts = shuffle([{word:right[0], pic:right[1]}].concat(wrong));
+  quizTask = { answer: right[0], answerLabel: right[1] + ' ' + right[0], opts: opts.map(function(o){ return o.word; }), wrong: 0 };
   setPrompt('أنهي كلمة تبدأ بحرف «' + L[0] + '»؟');
-  var html = opts.map(function(o){
-    return '<button class="opt" onclick="answerQuiz(this,\''+o.word+'\')"><span class="pic">'+o.pic+'</span>'+o.word+'</button>';
-  }).join('');
-  setStage('<div class="opts '+(opts.length>3?'three':'two')+'">'+html+'</div>');
+  setStage(quizOptionsHtml(opts, function(o){ return '<span class="pic">' + o.pic + '</span>' + o.word; }));
   speak('أنهي كلمة تبدأ بحرف ' + L[0]);
 }
 
-function quizSound(lvl){
-  var a = pick(ANIMALS);
-  var wrong = shuffle(ANIMALS.filter(function(x){ return x[0] !== a[0]; })).slice(0, lvl > 2 ? 3 : 2);
-  var opts = shuffle([a].concat(wrong));
-  quizTask = { answer: a[0] };
-  setPrompt('مين اللي بيقول «' + a[2] + '»؟');
-  var html = opts.map(function(o){
-    return '<button class="opt" onclick="answerQuiz(this,\''+o[0]+'\')"><span class="pic">'+o[1]+'</span>'+o[0]+'</button>';
-  }).join('');
-  setStage('<div class="opts '+(opts.length>3?'three':'two')+'">'+html+'</div>');
-  speak('مين اللي بيقول ' + a[2]);
-}
-
-function quizColor(lvl){
+function quizColor(lvl, n){
   var c = pick(COLORS);
-  var wrong = shuffle(COLORS.filter(function(x){ return x[0] !== c[0]; })).slice(0, lvl > 2 ? 3 : 2);
+  var wrong = shuffle(COLORS.filter(function(x){ return x[0] !== c[0]; })).slice(0, n - 1);
   var opts = shuffle([c].concat(wrong));
-  quizTask = { answer: c[0] };
+  quizTask = { answer: c[0], answerLabel: c[0], opts: opts.map(function(o){ return o[0]; }), wrong: 0 };
   setPrompt('إيه لون اللي في الصورة؟');
-  var html = opts.map(function(o){
-    return '<button class="opt" onclick="answerQuiz(this,\''+o[0]+'\')">'+o[0]+'</button>';
-  }).join('');
-  setStage('<div class="bigemoji">'+c[2]+'</div><div class="opts '+(opts.length>3?'three':'two')+'">'+html+'</div>');
+  setStage('<div class="bigemoji">' + c[2] + '</div>' + quizOptionsHtml(opts, function(o){ return o[0]; }));
   speak('إيه لون ' + c[0]);
 }
 
-function quizCount(lvl){
-  var n = 3 + Math.floor(Math.random() * (lvl >= 3 ? 12 : 6));
+function quizSound(lvl, n){
+  var a = pick(ANIMALS);
+  var wrong = shuffle(ANIMALS.filter(function(x){ return x[0] !== a[0]; })).slice(0, n - 1);
+  var opts = shuffle([a].concat(wrong));
+  quizTask = { answer: a[0], answerLabel: a[1] + ' ' + a[0], opts: opts.map(function(o){ return o[0]; }), wrong: 0 };
+  setPrompt('مين اللي بيقول «' + a[2] + '»؟');
+  setStage(quizOptionsHtml(opts, function(o){ return '<span class="pic">' + o[1] + '</span>' + o[0]; }));
+  speak('مين اللي بيقول ' + a[2]);
+}
+
+function quizCount(lvl, n){
+  var count = 3 + Math.floor(Math.random() * (lvl >= 3 ? 12 : 6));
   var emoji = pick(['⭐','🍎','🐟','🎈','🍬']);
-  quizTask = { answer: String(n) };
+  var opts = numberOpts(count, 3, n);
+  quizTask = { answer: String(count), answerLabel: String(count), opts: opts.map(String), wrong: 0 };
   setPrompt('عدّ وقلّي فيه كام؟');
-  var opts = optsFor(n, 3).map(function(o){ return '<button class="opt" onclick="answerQuiz(this,\''+o+'\')">'+o+'</button>'; }).join('');
-  setStage('<div class="word" style="font-size:26px;line-height:1.6">'+emoji.repeat(n)+'</div><div class="opts three">'+opts+'</div>');
+  setStage('<div class="word" style="font-size:26px;line-height:1.6">' + emoji.repeat(count) + '</div>' + quizOptionsHtml(opts, function(o){ return o; }));
   speak('عدّ وقلّي فيه كام');
 }
 
-function answerQuiz(btn, val){
-  if(session.locked || !quizTask) return;
+function quizLength(lvl, n){
+  var item = pick(allWords());
+  var len = item.word.length;
+  var opts = numberOpts(len, 2, n);
+  quizTask = { answer: String(len), answerLabel: String(len) + ' حروف', opts: opts.map(String), wrong: 0 };
+  setPrompt('كام حرف في كلمة «' + item.word + '»؟');
+  setStage('<div class="bigemoji">' + item.pic + '</div>' + quizOptionsHtml(opts, function(o){ return o; }));
+  speak('كام حرف في كلمة ' + item.word);
+}
+
+function quizMissing(lvl, n){
+  var item = pick(allWords());
+  var word = item.word;
+  var pos = Math.floor(Math.random() * word.length);
+  var answer = word[pos];
+  var shown = word.split('');
+  shown[pos] = '؟';
+  var others = shuffle('بتجحخدذرزسشصضطظعغفقكلمنهوي'.split('').filter(function(c){ return c !== answer; })).slice(0, n - 1);
+  var opts = shuffle([answer].concat(others));
+  quizTask = { answer: answer, answerLabel: answer, opts: opts, wrong: 0 };
+  setPrompt('إيه الحرف الناقص؟');
+  setStage('<div class="word" dir="rtl">' + shown.join('') + ' ' + item.pic + '</div>' + quizOptionsHtml(opts, function(o){ return o; }));
+  speak('إيه الحرف الناقص في ' + word);
+}
+
+function revealQuizAnswer(){
+  if(!quizTask) return;
+  var btns = document.querySelectorAll('#qStage .opt');
+  for(var i = 0; i < btns.length; i++){
+    if(String(quizTask.opts[i]) === String(quizTask.answer)) btns[i].classList.add('ok');
+  }
+}
+
+function answerQuiz(btn, i){
+  if(session.locked || !quizTask || !quizTask.opts) return;
+  var val = quizTask.opts[i];
   if(String(val) === String(quizTask.answer)){
     btn.classList.add('ok');
     session.locked = true;
-    feedback('صح! +5', true);
-    award(5); bumpLevel('quiz');
-    session.correct++; session.step++; showNext();
+    var pts = 5 + Math.min(5, levelOf('quiz'));
+    streak++;
+    if(streak >= 3) pts += 2;
+    if(streak > state.bestStreak) state.bestStreak = streak;
+    feedback('صح! ' + pts + ' نقطة' + (streak >= 3 ? ' 🔥 ' + streak + ' ورا بعض' : ''), true);
+    award(pts);
+    state.correct++;
+    session.correct++; session.step++;
+    showNext();
   }else{
     btn.classList.add('bad');
-    feedback('غلط، فكّر تاني', false);
+    btn.disabled = true;
+    streak = 0;
+    quizTask.wrong = (quizTask.wrong || 0) + 1;
+    if(quizTask.wrong >= 2){
+      session.locked = true;
+      revealQuizAnswer();
+      feedback('الإجابة الصح: ' + quizTask.answerLabel, false);
+      session.step++;
+      clearTimer();
+      pendingTimer = setTimeout(function(){ pendingTimer = null; showNext(); }, 1000);
+    }else{
+      feedback('مش دي، جرّب تاني', false);
+    }
   }
 }
 
@@ -717,32 +882,61 @@ function nextStep(){
   else goHome();
 }
 
-function finishRound(){
+function replayMode(mode){
+  if(mode === 'words') startWords();
+  else if(mode === 'math') startMath();
+  else if(mode === 'memory') startMemory();
+  else if(mode === 'quiz') startQuiz();
+  else if(mode === 'warm') startWarm();
+  else if(mode === 'shapes') startShapes();
+  else goHome();
+}
+
+function finishRound(quality){
+  clearTimer();
   session.locked = true;
-  var stars = '⭐'.repeat(Math.min(5, Math.max(1, Math.round(session.correct / Math.max(1, session.total) * 5))));
+  var mode = session.mode;
+  var total = Math.max(1, session.total);
+  var acc = (typeof quality === 'number') ? quality : session.correct / total;
+  if(mode === 'warm') acc = 0.8;
+  acc = Math.max(0, Math.min(1, acc));
+  var stars = Math.min(5, Math.max(1, Math.round(acc * 5)));
+  var before = state.points;
+  var lvlBefore = levelOf(mode);
+  var lvlUp = false;
+  if(acc >= 0.7 && mode !== 'warm' && lvlBefore < 9){
+    setLevel(mode, lvlBefore + 1);
+    lvlUp = true;
+  }
+  var bonus = acc >= 0.7 ? 10 + lvlBefore * 2 : 3;
+  award(bonus);
+  var gained = state.points - before;
+  var headline = acc >= 0.8 ? 'شاطر يا سليم! 🎉' : acc >= 0.5 ? 'حلو يا سليم 👏' : 'كمّل وهتبقى أحسن 💪';
   setPrompt('خلصت الجولة!');
-  setStage('<div class="stars">'+stars+'</div><div class="word">نقاطك: '+state.points+'</div>');
+  setStage(
+    '<div class="summary">' +
+      '<div class="stars">' + '⭐'.repeat(stars) + '</div>' +
+      '<div class="big">' + headline + '</div>' +
+      '<div class="pts">كسبت ' + gained + ' نقطة</div>' +
+      '<div>مجموعك: ' + state.points + ' ⭐</div>' +
+      (lvlUp ? '<div class="lvlup">طلعت للمستوى ' + levelOf(mode) + ' في ' + MODE_NAMES[mode] + ' 🚀</div>' : '') +
+    '</div>'
+  );
   $('qFeedback').textContent = '';
-  feedback('شاطر يا سليم!', true);
+  $('qFeedback').className = 'feedback';
   var b = $('qNext');
   b.textContent = 'جولة تانية';
   b.style.display = '';
-  b.onclick = function(){
-    b.onclick = nextStep;
-    var mode = session.mode;
-    if(mode === 'words') startWords();
-    else if(mode === 'math') startMath();
-    else if(mode === 'quiz') startQuiz();
-    else if(mode === 'memory') startMemory();
-    else if(mode === 'warm') startWarm();
-    else if(mode === 'shapes') startShapes();
-    else goHome();
-  };
+  b.onclick = function(){ b.onclick = nextStep; replayMode(mode); };
+  var h = $('qHome');
+  if(h) h.style.display = '';
+  if(lvlUp) toast('مستوى جديد في ' + MODE_NAMES[mode] + ': ' + levelOf(mode) + ' 🚀');
   save();
-  speak('شاطر يا سليم');
+  speak(acc >= 0.8 ? 'شاطر يا سليم' : 'تمام يا سليم');
 }
 
 /* ================= بداية ================= */
+applySound();
 save();
 </script>
 </body>

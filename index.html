@@ -424,12 +424,11 @@ function taskMissing(lvl){
   var word = item.word;
   var pos = Math.floor(Math.random() * word.length);
   var answer = word[pos];
-  var shown = word.split(''); shown[pos] = '؟';
   var opts = shuffle([answer].concat(shuffle('بتجحخدذرزسشصضطظعغفقكلمنهوي'.split('').filter(function(c){ return c !== answer; })).slice(0, lvl > 2 ? 4 : 2)));
   wordTask = { type:'missing', word:word, answer:answer, pos:pos, item:item };
-  setPrompt('إيه الحرف الناقص؟ ' + item.pic);
+  setPrompt('إيه الحرف الناقص؟');
   var optsHtml = opts.map(function(c, i){ return '<button class="opt" onclick="answerMissing(this,\''+c+'\')">'+c+'</button>'; }).join('');
-  setStage('<div class="word" dir="rtl">'+shown.join('')+'</div><div class="opts '+(opts.length>3?'three':'two')+'">'+optsHtml+'</div>');
+  setStage('<div class="bigemoji">'+item.pic+'</div>' + letterTiles(word, pos) + '<div class="opts '+(opts.length>3?'three':'two')+'">'+optsHtml+'</div>');
   speak('إيه الحرف الناقص في ' + word);
 }
 
@@ -722,9 +721,16 @@ function quizColor(lvl, n){
   speak('إيه لون ' + c[0]);
 }
 
+function soundAnimals(){
+  var seen = {}, out = [];
+  ANIMALS.forEach(function(a){ if(!seen[a[2]]){ seen[a[2]] = 1; out.push(a); } });
+  return out;
+}
+
 function quizSound(lvl, n){
-  var a = pick(ANIMALS);
-  var wrong = shuffle(ANIMALS.filter(function(x){ return x[0] !== a[0]; })).slice(0, n - 1);
+  var pool = soundAnimals();
+  var a = pick(pool);
+  var wrong = shuffle(pool.filter(function(x){ return x[0] !== a[0]; })).slice(0, n - 1);
   var opts = shuffle([a].concat(wrong));
   quizTask = { answer: a[0], answerLabel: a[1] + ' ' + a[0], opts: opts.map(function(o){ return o[0]; }), wrong: 0 };
   setPrompt('مين اللي بيقول «' + a[2] + '»؟');
@@ -752,18 +758,22 @@ function quizLength(lvl, n){
   speak('كام حرف في كلمة ' + item.word);
 }
 
+function letterTiles(word, gapPos){
+  return '<div class="slots">' + word.split('').map(function(ch, i){
+    return i === gapPos ? '<div class="slot empty"></div>' : '<div class="slot">' + ch + '</div>';
+  }).join('') + '</div>';
+}
+
 function quizMissing(lvl, n){
   var item = pick(allWords());
   var word = item.word;
   var pos = Math.floor(Math.random() * word.length);
   var answer = word[pos];
-  var shown = word.split('');
-  shown[pos] = '؟';
   var others = shuffle('بتجحخدذرزسشصضطظعغفقكلمنهوي'.split('').filter(function(c){ return c !== answer; })).slice(0, n - 1);
   var opts = shuffle([answer].concat(others));
   quizTask = { answer: answer, answerLabel: answer, opts: opts, wrong: 0 };
   setPrompt('إيه الحرف الناقص؟');
-  setStage('<div class="word" dir="rtl">' + shown.join('') + ' ' + item.pic + '</div>' + quizOptionsHtml(opts, function(o){ return o; }));
+  setStage('<div class="bigemoji">' + item.pic + '</div>' + letterTiles(word, pos) + quizOptionsHtml(opts, function(o){ return o; }));
   speak('إيه الحرف الناقص في ' + word);
 }
 
